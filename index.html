@@ -49,6 +49,7 @@
   --c-today: #007aff;
   --c-upcoming: #ff3b30;
   --c-done: #8e8e93;
+  --c-later: #af52de;
   --c-uni: #5856d6;
   --c-personal: #ff9500;
   --c-projects: #30b0c7;
@@ -135,6 +136,7 @@
     --c-today: #0a84ff;
     --c-upcoming: #ff453a;
     --c-done: #98989d;
+    --c-later: #bf5af2;
     --c-uni: #8e8cff;
     --c-personal: #ff9f0a;
     --c-projects: #40c8e0;
@@ -353,6 +355,7 @@ svg.ic--fill { fill: currentColor; stroke: none; }
 .sq--today { --c: var(--c-today); }
 .sq--upcoming { --c: var(--c-upcoming); }
 .sq--done { --c: var(--c-done); }
+.sq--later { --c: var(--c-later); }
 .sq--uni { --c: var(--c-uni); }
 .sq--personal { --c: var(--c-personal); }
 .sq--projects { --c: var(--c-projects); }
@@ -466,7 +469,28 @@ svg.ic--fill { fill: currentColor; stroke: none; }
   border-radius: 12px;
   transition: background-color 150ms var(--ease-snap);
 }
+.row.task { grid-template-columns: 28px minmax(0, 1fr) auto; }
+.row__acts { display: flex; align-items: center; gap: 10px; }
 .row:hover { background: var(--hover); }
+/* Later: the button on a Today tile (white on the blue tile) */
+.tile__later {
+  position: absolute; top: 12px; right: 14px;
+  width: 26px; height: 26px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: rgba(255,255,255,.18);
+  color: var(--tile-text);
+  font-size: 15px;
+  transition: transform 140ms var(--ease-snap), background-color 150ms var(--ease-snap);
+}
+.tile__later:hover { background: rgba(255,255,255,.28); }
+.tile__later:active { transform: scale(.94); }
+.tile--big .tile__later { right: 46px; }
+.tile--big .tile__top { position: static; }
+@media (max-width: 640px) {
+  .tile--pill { padding-right: 50px; }
+  .tile--pill .tile__later { top: 50%; margin-top: -13px; }
+}
 /* While the list scrolls, rows sliding under a still pointer don't take the hover highlight: each one would fade in
    and out on the main thread and land a frame late against the compositor's scroll. It comes back, with its fade,
    when the scroll ends or the pointer moves (hover while scrolling, in the script). */
@@ -1339,6 +1363,8 @@ html:has(.dt[open]) body { overflow: hidden; }
 }
 .dt__delete { color: var(--dt-red); background: var(--dt-chip); box-shadow: inset 0 1px 0 rgba(255,255,255,.30), inset 0 0 0 .5px rgba(255,255,255,.16); }
 .dt__delete:hover { background: color-mix(in srgb, var(--dt-chip), var(--red) 12%); }
+.dt__later { color: inherit; margin-right: auto; }
+.dt__later:hover { background: color-mix(in srgb, var(--dt-chip), var(--accent) 12%); }
 .dt__done { padding: 0 20px; font-weight: 600; background: var(--accent-fill); color: var(--on-accent); box-shadow: inset 0 1px 0 rgba(255,255,255,.28), var(--done-shadow); }
 .dt__delete:active, .dt__done:active { transform: scale(.97); }
 
@@ -1723,6 +1749,8 @@ html:has(.dt[open]) body { overflow: hidden; }
    ============================================================ */
 @media (max-width: 640px), (pointer: coarse) {
   .roundbtn { position: relative; }
+  .row__acts { gap: 16px; }
+  .tile__later::before { content: ""; position: absolute; inset: -8px; }
   .tick::before, .roundbtn::before, .tile__tick::before, .cc-next__tick::before {
     content: ""; position: absolute; inset: calc((100% - 44px) / 2);
   }
@@ -1790,6 +1818,8 @@ html:has(.dt[open]) body { overflow: hidden; }
   <symbol id="i-bang1" viewBox="0 0 24 24"><path d="M12 5v8.6"/><circle cx="12" cy="18" r="1.3" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="M14.5 6.5L9 12l5.5 5.5"/></symbol>
   <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="M9.5 6.5L15 12l-5.5 5.5"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.4 14.4A7.8 7.8 0 0 1 9.6 4.6a7.8 7.8 0 1 0 9.8 9.8z"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M9 14.6L4.8 10.4 9 6.2"/><path d="M4.8 10.4h9.3a4.7 4.7 0 0 1 0 9.4H11"/></symbol>
   <symbol id="i-bin" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V5.2h5V7M6.5 7l.9 11.6a1.6 1.6 0 0 0 1.6 1.4h6a1.6 1.6 0 0 0 1.6-1.4L17.5 7M10 10.5v6M14 10.5v6"/></symbol>
   <symbol id="i-bell"viewBox="0 0 24 24"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5z"/><path d="M10 20a2 2 0 0 0 4 0"/></symbol>
 </svg>
@@ -1862,6 +1892,7 @@ html:has(.dt[open]) body { overflow: hidden; }
         <li><button class="navrow" data-view="all" aria-current="page"><span class="sq sq--all"><svg class="ic"><use href="#i-tray"/></svg></span><span class="navrow__label">All</span><span class="navrow__count"></span></button></li>
         <li><button class="navrow" data-view="today"><span class="sq sq--today"><svg class="ic"><use href="#i-cal"/></svg></span><span class="navrow__label">Today</span><span class="navrow__count"></span></button></li>
         <li><button class="navrow" data-view="upcoming"><span class="sq sq--upcoming"><svg class="ic"><use href="#i-clock"/></svg></span><span class="navrow__label">Upcoming</span><span class="navrow__count"></span></button></li>
+        <li><button class="navrow" data-view="later"><span class="sq sq--later"><svg class="ic"><use href="#i-moon"/></svg></span><span class="navrow__label">Later</span><span class="navrow__count"></span></button></li>
         <li><button class="navrow" data-view="done"><span class="sq sq--done"><svg class="ic"><use href="#i-check"/></svg></span><span class="navrow__label">Completed</span><span class="navrow__count"></span></button></li>
       </ul>
     </nav>
@@ -2076,6 +2107,7 @@ html:has(.dt[open]) body { overflow: hidden; }
     </div>
     <footer class="dt__foot">
       <button class="dt__delete" type="button" data-dt="delete">Delete Task</button>
+      <button class="dt__delete dt__later" type="button" data-dt="later">Later</button>
       <button class="dt__done" type="button" data-dt="done">Done</button>
     </footer>
   </div>
@@ -2181,6 +2213,9 @@ const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return 
 // The "star day" runs 4am to 4am, so a late-night session doesn't wipe the sky at midnight. Due dates still use real days.
 const dayKey = ms => ymd(new Date(ms - 4 * 3600e3));
 const starDay = () => dayKey(Date.now());
+// Later: a task set aside to come back to. It stays out of All, Today, Upcoming, the list counts and Up Next
+// until it's brought back; the Later view is the only place it shows (and search, in its own section).
+const isLive = t => !t.done && !t.later;
 const doneToday = () => state.tasks.filter(t => t.done && t.doneAt && dayKey(t.doneAt) === starDay());
 const daysFromToday = s => Math.round((parseDay(s) - parseDay(today())) / 864e5);
 function formatDue(s) {
@@ -2217,6 +2252,7 @@ function normalise(d) {
     done: !!t.done, doneAt: t.done ? (t.doneAt || Date.now()) : null,
     createdAt: t.createdAt || Date.now(), order: Number.isFinite(t.order) ? t.order : i,
     steps: Array.isArray(t.steps) ? t.steps.filter(s => s && typeof s.text === 'string').map(s => ({ id: String(s.id || uid()), text: s.text, done: !!s.done })) : [],
+    ...(t.later ? { later: true } : {}),
   }));
   const seeded = Array.isArray(d.seeded) ? d.seeded.map(String) : [];
   return { lists, tasks, seeded, prefs: { sort: ['manual', 'due', 'priority', 'list'].includes(d.prefs?.sort) ? d.prefs.sort : 'manual' } };
@@ -2337,7 +2373,9 @@ function mergeDocs(a, b) {
   for (const k in del) if (!Number.isFinite(del[k]) || del[k] < cutoff) delete del[k];
   const pick = (la, lb, pre) => {
     const m = new Map((lb || []).filter(x => x && x.id).map(x => [x.id, x]));
-    for (const x of la || []) { if (!x || !x.id) continue; const y = m.get(x.id); if (!y || (x.u || 0) >= (y.u || 0)) m.set(x.id, x); }
+    for (const x of la || []) { if (!x || !x.id) continue; const y = m.get(x.id); const xu = x.u || 0, yu = y ? y.u || 0 : -1;
+      // same stamp: keep the copy marked Later (a window still running the version before Later drops the mark without restamping)
+      if (xu > yu || (xu === yu && (x.later || !y.later))) m.set(x.id, x); }
     return [...m.values()].filter(x => !(del[pre + x.id] >= (x.u || 0)));
   };
   const order = (a.order?.u || 0) >= (b.order?.u || 0) ? a.order : b.order;
@@ -2493,6 +2531,8 @@ function matchesQuery(t) {
 }
 function inView(t, view = ui.view) {
   const td = today();
+  if (view === 'later') return !!t.later;
+  if (t.later && !t.done) return false;
   if (view === 'today') return !!t.due && t.due <= td;
   if (view === 'upcoming') return !!t.due && t.due > td;
   return true;
@@ -2605,8 +2645,12 @@ function taskRow(t) {
     h('div', { class: 'row__text' },
       h('div', { class: 'row__title', text: t.title }),
       meta.length ? h('div', { class: 'row__meta' }, meta) : null),
-    h('button', { class: 'roundbtn', 'aria-label': 'Details', 'data-action': 'details' }, sym('info')));
+    h('div', { class: 'row__acts' },
+      t.done ? null : laterBtn(t, 'roundbtn'),
+      h('button', { class: 'roundbtn', 'aria-label': 'Details', 'data-action': 'details' }, sym('info'))));
 }
+const laterBtn = (t, cls) => h('button', { class: cls, type: 'button', 'data-action': 'later', title: t.later ? 'Bring back' : 'Later',
+  'aria-label': `${t.later ? 'Bring back from Later' : 'Send to Later'}: ${t.title}` }, sym(t.later ? 'back' : 'moon'));
 
 function tile(t) {
   const l = findList(t.listId);
@@ -2623,9 +2667,9 @@ function tile(t) {
     return h('article', { class: 'tile tile--big task', ...attrs, 'data-priority': 'high' },
       h('div', { class: 'tile__top' }, tick,
         h('span', { class: 'tile__flag', title: 'High priority' }, sym('bang'), h('span', { class: 'visually-hidden', text: 'High priority' }))),
-      text);
+      text, laterBtn(t, 'tile__later'));
   }
-  return h('article', { class: 'tile tile--pill task', ...attrs }, tick, text);
+  return h('article', { class: 'tile tile--pill task', ...attrs }, tick, text, laterBtn(t, 'tile__later'));
 }
 
 function section(key, label, count, body, act) {
@@ -2659,7 +2703,7 @@ function groups(rest) {
   }
   return [
     { key: 'week', label: 'This Week', tasks: rest.filter(t => t.due && daysFromToday(t.due) <= 6) },
-    { key: 'later', label: 'Later', tasks: rest.filter(t => t.due && daysFromToday(t.due) > 6) },
+    { key: 'later', label: 'After This Week', tasks: rest.filter(t => t.due && daysFromToday(t.due) > 6) },
     { key: 'nodate', label: 'No Date', tasks: rest.filter(t => !t.due) },
   ];
 }
@@ -2675,12 +2719,16 @@ function renderSheet() {
     else msg = q ? `Nothing matches “${q}”.` : 'Nothing completed yet.';
   } else {
     const td = today();
-    const isTile = t => !!t.due && t.due <= td;
+    const isTile = t => ui.view !== 'later' && !!t.due && t.due <= td;
     const tiles = open.filter(isTile);
     if (tiles.length) out.push(section('today', 'Today', tiles.length, h('div', { class: 'tiles' }, tiles.map(tile))));
     for (const g of groups(open.filter(t => !isTile(t)))) if (g.tasks.length) out.push(section(g.key, g.label, g.tasks.length, rows(g.tasks)));
+    // searching: tasks sitting in Later still turn up, in their own section
+    const shelved = q && ui.view !== 'later' ? sortOpen(state.tasks.filter(t => t.later && !t.done && (!ui.listId || t.listId === ui.listId) && matchesQuery(t))) : [];
+    if (shelved.length) out.push(section('shelved', 'In Later', shelved.length, rows(shelved)));
     if (!open.length) {
-      if (q) msg = `Nothing matches “${q}”.`;
+      if (q) msg = shelved.length ? null : `Nothing matches “${q}”.`;
+      else if (ui.view === 'later') msg = 'Nothing in Later.';
       else if (ui.view === 'today') msg = 'Nothing due today.';
       else if (ui.view === 'upcoming') msg = 'Nothing coming up.';
       else if (done.length) msg = 'All done.';
@@ -2693,8 +2741,9 @@ function renderSheet() {
 }
 
 function renderSidebar() {
-  const open = state.tasks.filter(t => !t.done);
+  const open = state.tasks.filter(isLive);
   const counts = {
+    later: state.tasks.filter(t => t.later && !t.done).length,
     all: open.length,
     today: open.filter(t => inView(t, 'today')).length,
     upcoming: open.filter(t => inView(t, 'upcoming')).length,
@@ -2710,7 +2759,7 @@ function renderSidebar() {
 
 let dockSig = '';
 function renderDock() {
-  const open = state.tasks.filter(t => !t.done);
+  const open = state.tasks.filter(isLive);
   const items = state.lists.map(l => ({ l, n: open.filter(t => t.listId === l.id).length }));
   const sig = JSON.stringify(items.map(({ l, n }) => [l.id, l.name, l.colour, n]));
   const dock = $1('.dock');
@@ -2769,13 +2818,13 @@ const doneShownText = n => `${n} ${ui.showDone || ui.view === 'done' ? 'shown' :
 // The most urgent open task: overdue first, then earliest due, then highest priority (undated last)
 function upNext() {
   const due = t => t.due || '9999';
-  return state.tasks.filter(t => !t.done)
+  return state.tasks.filter(isLive)
     .sort((a, b) => (due(a) < due(b) ? -1 : due(a) > due(b) ? 1 : 0) || b.priority - a.priority || a.order - b.order)[0] || null;
 }
 
 function renderCC() {
   const td = today();
-  const open = state.tasks.filter(t => !t.done);
+  const open = state.tasks.filter(isLive);
   const left = open.filter(t => t.due && t.due <= td).length;
 
   const todayPill = $1('[data-action="filter-today"]');
@@ -2884,6 +2933,7 @@ document.addEventListener('click', e => {
     }
     case 'commit-add': return commitAdd();
     case 'toggle': { const id = el.closest('[data-id]')?.dataset.id; if (id) toggleTask(id); return; }
+    case 'later': { const id = el.closest('[data-id]')?.dataset.id, t = id && findTask(id); if (t) setLater(id, !t.later); return; }
     case 'undo': if (banner.entry) undo(banner.entry); return;
     case 'clear-completed': return confirmClear();
     case 'export': return exportBackup();
@@ -3019,7 +3069,7 @@ function slotOrder(e, fallback) {
 // Names for what Cmd+Z just undid (like the Edit menu's "Undo …" item)
 const UNDO_NAMES = { complete: 'Undo Complete', reopen: 'Undo Mark Not Done', delete: 'Undo Delete', move: 'Undo Move', add: 'Undo New Task',
   'delete-list': 'Undo Delete List', clear: 'Undo Clear Completed', import: 'Undo Import', reorder: 'Undo Reorder',
-  'add-list': 'Undo New List', 'rename-list': 'Undo Rename List', step: 'Undo Delete Step' };
+  'add-list': 'Undo New List', 'rename-list': 'Undo Rename List', step: 'Undo Delete Step', later: 'Undo Later' };
 // Cmd+Z: the newest entry that still applies (stale ones are dropped, so no press is wasted), then say what it undid
 function undoLatest() {
   while (undoStack.length) {
@@ -3057,6 +3107,9 @@ function undo(entry) {
   } else if (entry.kind === 'move' && t && t.listId === entry.to) {
     t.listId = findList(entry.from) ? entry.from : null;
     t.order = slotOrder(entry, t.order);
+    changed = true;
+  } else if (entry.kind === 'later' && t && !!t.later === entry.to) {
+    if (entry.to) delete t.later; else t.later = true;
     changed = true;
   } else if (entry.kind === 'add' && t) { state.tasks = state.tasks.filter(x => x.id !== entry.id); changed = true; }
   else if (entry.kind === 'delete-list' && !findList(entry.id)) {
@@ -3318,6 +3371,26 @@ function deleteTask(id, { quiet = false } = {}) {
   renderSidebar(); renderDock(); renderCC();
   showBanner('Deleted', t.title, entry);
   settle(el && !quiet ? T + 20 : 0);
+}
+
+/* ---------- Later: set a task aside, or bring it back ---------- */
+function setLater(id, on) {
+  const t = findTask(id);
+  if (!t || t.done || !!t.later === on || pending.has(id) || inflight.has(id)) return;
+  const entry = remember({ kind: 'later', id, title: t.title, to: on });
+  if (on) t.later = true; else delete t.later;
+  save();
+  pending.add(id);
+  const el = sheetEl(id);
+  const T = still() ? 150 : 200;
+  if (el) {
+    el.classList.add('is-leaving');
+    motion(el, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: el.matches('.tile') ? 'scale(.96)' : 'translateX(24px)' }], { duration: T, easing: DRAWER, fill: 'forwards' });
+  }
+  if (ccHold === id) ccHold = null;
+  renderSidebar(); renderDock(); renderCC();
+  showBanner(on ? 'Sent to Later' : 'Brought Back', t.title, entry);
+  settle(el ? T + 20 : 0);
 }
 
 /* ---------- move to another list (drop on a Dock icon) ---------- */
@@ -3868,7 +3941,8 @@ function commitAdd() {
   const listId = findList(spot.list) ? spot.list : null;
   const id = uid();
   const order = Math.min(0, ...state.tasks.map(t => t.order)) - 1;
-  state.tasks.push({ id, title, notes: '', due: spot.due || null, priority: spot.pri, listId, done: false, doneAt: null, createdAt: Date.now(), order, steps: [] });
+  state.tasks.push({ id, title, notes: '', due: spot.due || null, priority: spot.pri, listId, done: false, doneAt: null, createdAt: Date.now(), order, steps: [],
+    ...(ui.view === 'later' && !ui.listId ? { later: true } : {}) });   // added while looking at Later: it belongs there
   save();
   addInput.value = '';
   spot.pri = 0; spot.picked.delete('pri');   // like the old form: priority resets, picked due and list stay
@@ -3948,6 +4022,12 @@ document.addEventListener('keydown', e => {
       if (!row.classList.contains('is-leaving')) deleteTask(row.dataset.id);
       return;
     }
+    if (!e.altKey && !e.shiftKey && e.target === row && (e.key === 'l' || e.key === 'L')) {   // L: send to Later, or bring back
+      e.preventDefault();
+      const t = findTask(row.dataset.id);
+      if (t && !e.repeat) setLater(t.id, !t.later);
+      return;
+    }
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
       e.preventDefault();
       const dir = e.key === 'ArrowUp' ? -1 : 1;
@@ -4004,6 +4084,8 @@ function openDetails(id, opener) {
   clearTimeout(dt.closing); dt.closing = 0;
   const task = opener.closest('.pane__scroll .task');
   dt.id = id;
+  const lb = dtEl.querySelector('[data-dt="later"]');
+  lb.hidden = t.done; lb.textContent = t.later ? 'Bring Back' : 'Later';
   dt.opener = opener;
   dt.kind = opener.closest('.cc-next') ? 'next' : opener.matches('[data-action="details"]') ? 'info' : 'task';
   dt.index = task ? sheetTasks().indexOf(task) : -1;
@@ -4298,6 +4380,7 @@ dtEl.addEventListener('click', e => {
   const t = dtTask();
   if (!t) return;
   if (b.dataset.dt === 'done') return closeDetails();
+  if (b.dataset.dt === 'later') { const id = t.id, on = !t.later; return closeDetails(() => setLater(id, on)); }
   if (b.dataset.dt === 'delete') {
     const id = t.id;
     return closeDetails(() => {
@@ -4625,7 +4708,7 @@ function listRow(l) {
 function renderLists2(force) {
   if (!elEl.open && !force) return;
   if (!findList(ed.sel)) ed.sel = state.lists[0]?.id || null;
-  const open = state.tasks.filter(t => !t.done);
+  const open = state.tasks.filter(isLive);
   const rowsById = new Map([...elList.children].map(li => [li.dataset.listId, li]));
   const keep = new Set();
   state.lists.forEach((l, i) => {
