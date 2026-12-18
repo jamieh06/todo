@@ -1426,6 +1426,64 @@ html:has(.dt[open]) body { overflow: hidden; }
   .dt::backdrop, .al::backdrop { transition-duration: 150ms; }
 }
 
+/* Task info (read-only): the same glass sheet as Task details, sized to what it shows; plain readable text */
+@media (min-width: 1024px) and (min-height: 620px) { .dv .dt__glass { height: auto; max-height: 100%; } }
+.dv__title { overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+.dv-sec:first-child { padding-top: 4px; }
+.dv-sec[hidden] { display: none; }
+.dv-facts { margin: 0; padding: 4px 16px; }
+.dv-dl { margin: 0; }
+.dv-fact { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 9px 0; font-size: 14px; line-height: 19px; }
+.dv-fact + .dv-fact { border-top: .5px solid var(--sep); }
+.dv-fact dt { margin: 0; color: var(--dt-on-tile-2); font-weight: 500; }
+.dv-fact dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.dv-notes { font-size: 14px; line-height: 20px; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; cursor: text; }
+.dv-notes a { color: var(--accent-text, var(--accent)); text-decoration: underline; text-underline-offset: 2px; }
+.dv-steps { list-style: none; margin: 0; padding: 4px 16px; }
+.dv-step { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; align-items: baseline; padding: 8px 0; font-size: 14px; line-height: 19px; overflow-wrap: anywhere; }
+.dv-step + .dv-step { border-top: .5px solid var(--sep); }
+.dv-step__mark { width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px currentColor; display: grid; place-items: center; font-size: 11px; transform: translateY(2px); }
+.dv-step.is-done .dv-step__mark { background: #fff; color: #0a4fb4; box-shadow: none; }
+.dv-step.is-done .dv-step__text { color: var(--dt-on-tile-2); text-decoration: line-through; }
+.dv-step__mark .ic { stroke-width: 3; }
+.dv__edit { color: inherit; }
+.dv__edit:hover { background: color-mix(in srgb, var(--dt-chip), var(--accent) 12%); }
+.dv .dt__done { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+.dv .dt__done .ic { stroke-width: 2.4; }
+@media (max-width: 640px), (pointer: coarse) {
+  .dv-fact, .dv-step { font-size: 15px; line-height: 21px; }
+  .dv-notes { font-size: 16px; line-height: 23px; }
+  .dv-fact { grid-template-columns: 76px minmax(0, 1fr); }
+}
+
+/* Sync flag: a small glass pill above the Dock, only there when sync has stopped */
+.syncflag {
+  position: fixed; left: 50%; bottom: 88px; z-index: 14;
+  transform: translateX(-50%);
+  display: flex; align-items: center; gap: 7px;
+  height: 30px; max-width: calc(100vw - 32px); padding: 0 13px 0 11px;
+  border-radius: 15px;
+  background: var(--dock-bg);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: 0 6px 18px rgba(10, 30, 80, .16), inset 0 1px 0 rgba(255,255,255,.35);
+  color: var(--text-1); font-size: 13px; font-weight: 500; white-space: nowrap;
+  transition: transform 140ms var(--ease-snap);
+}
+.syncflag[hidden] { display: none; }
+.syncflag:active { transform: translateX(-50%) scale(.97); }
+.syncflag__dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--sys-orange, #ff9500); }
+.syncflag__text { overflow: hidden; text-overflow: ellipsis; }
+/* narrow or short windows: in the page flow above the task sheet, so it covers nothing */
+@media (max-width: 1023px), (max-height: 619px) {
+  .syncflag { position: relative; left: auto; bottom: auto; transform: none; flex: none; margin-bottom: -8px; }
+  .syncflag:active { transform: scale(.97); }
+}
+@media (max-width: 640px), (pointer: coarse) {
+  .syncflag::before { content: ""; position: absolute; inset: -7px 0; }   /* a 44px tap target, inside the empty gap above the sheet */
+}
+@media (prefers-reduced-transparency: reduce) { .syncflag { -webkit-backdrop-filter: none; backdrop-filter: none; } }
+
 /* ============================================================
    Lists and backup (piece D): the Edit Lists sheet (same glass,
    tiles, pills, round toggles and footer as Task details), a
@@ -1878,6 +1936,10 @@ html:has(.dt[open]) body { overflow: hidden; }
 
 <main class="desktop">
 
+  <!-- Sync flag: only shown when sync has stopped or keeps failing; opens the Sync section in Edit Lists.
+       Wide windows: a pill above the Dock. Narrow ones: the first thing on the page, pushing the rest down. -->
+  <button class="syncflag" type="button" data-action="sync-status" hidden><span class="syncflag__dot" aria-hidden="true"></span><span class="syncflag__text"></span></button>
+
   <!-- The task sheet (Edit Controls layout) -->
   <section class="sheet rim" aria-label="Tasks">
 
@@ -2021,6 +2083,7 @@ html:has(.dt[open]) body { overflow: hidden; }
   </aside>
 </main>
 
+
 <!-- Dock: the app, one icon per list with its task count, then the bin (Clear Completed). Views live in the sidebar only. -->
 <ul class="dock" aria-label="Dock">
   <li class="dock__item">
@@ -2161,6 +2224,33 @@ html:has(.dt[open]) body { overflow: hidden; }
     <footer class="dt__foot">
       <span class="el-hint">Right-click a list in the Dock to edit it.</span>
       <button class="dt__done" type="button" data-el="done">Done</button>
+    </footer>
+  </div>
+</dialog>
+
+<!-- Task info: tapping a task shows everything about it, read-only; Edit opens the sheet above -->
+<dialog class="dt dv" aria-labelledby="dv-title">
+  <div class="dt__glass rim" tabindex="-1">
+    <header class="dt__head">
+      <h2 class="el__title dv__title" id="dv-title"></h2>
+    </header>
+    <div class="dt__scroll">
+      <section class="dt-sec dv-sec">
+        <div class="dt-tile dv-facts"></div>
+      </section>
+      <section class="dt-sec dv-sec" aria-labelledby="dv-h-notes">
+        <h3 class="dt-sec__head" id="dv-h-notes">Notes</h3>
+        <div class="dv-notes"></div>
+      </section>
+      <section class="dt-sec dv-sec" aria-labelledby="dv-h-steps">
+        <h3 class="dt-sec__head" id="dv-h-steps">Steps <span class="dt-sec__count" id="dv-steps-count"></span></h3>
+        <ul class="dt-tile dv-steps" aria-labelledby="dv-h-steps"></ul>
+      </section>
+    </div>
+    <footer class="dt__foot">
+      <button class="dt__delete dt__later" type="button" data-dv="close">Close</button>
+      <button class="dt__delete dv__edit" type="button" data-dv="edit">Edit</button>
+      <button class="dt__done" type="button" data-dv="done">Done</button>
     </footer>
   </div>
 </dialog>
@@ -2313,11 +2403,14 @@ function applyAdditions(s) {
 const SUPABASE_URL = 'https://ajgymyqgthxaiqoniwbe.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_5JI6nVkFUSISlmX1dntU8Q_QTJUGxR5';
 const SESSION_KEY = 'todo.session', META_KEY = 'todo.v1.sync';
+// WANT_KEY: this device has been signed in and nobody pressed Sign Out, so being signed out now means sync stopped by itself
+const WANT_KEY = 'todo.syncWanted';
 let session = (() => { try { return JSON.parse(localStorage.getItem(SESSION_KEY)); } catch {} })() || null;
 let meta = (() => { try { const m = JSON.parse(localStorage.getItem(META_KEY)); if (m && m.u && m.deleted) return m; } catch {} })()
   || { u: {}, deleted: {}, orderU: 0, prefsU: 0 };
 let lastJson = new Map(), lastOrder = '', lastPrefs = '';
 let syncState = 'off', lastSync = 0, syncErr = '', syncing = false, syncAgain = false, syncTimer = 0;
+let failSince = 0, failCount = 0, lastFail = 0;   // the current run of failed syncs (cleared by one that works), for the flag on the main screen
 
 const keyed = () => [...state.lists.map(l => ['l:' + l.id, l]), ...state.tasks.map(t => ['t:' + t.id, t])];
 const orderOf = () => state.lists.map(l => l.id).join('\n');
@@ -2366,7 +2459,10 @@ function docOf() {
     seeded: [...state.seeded],
   };
 }
-// Item-by-item merge: newest change wins, a deletion beats any change made before it
+// Item-by-item merge: newest change wins, a deletion beats any change made before it.
+// a = this device, b = the server. On a tie the server's copy wins: an edit made on this device always moves its
+// stamp past the server's, so a tie with different content means the row was changed straight in the database
+// (Jamie's assistant does that without bumping u), and that change must not be undone by this device writing back.
 function mergeDocs(a, b) {
   const del = { ...(b.deleted || {}) }, cutoff = Date.now() - 60 * 864e5;
   for (const [k, v] of Object.entries(a.deleted || {})) del[k] = Math.max(v, del[k] || 0);
@@ -2374,18 +2470,19 @@ function mergeDocs(a, b) {
   const pick = (la, lb, pre) => {
     const m = new Map((lb || []).filter(x => x && x.id).map(x => [x.id, x]));
     for (const x of la || []) { if (!x || !x.id) continue; const y = m.get(x.id); const xu = x.u || 0, yu = y ? y.u || 0 : -1;
-      // same stamp: keep the copy marked Later (a window still running the version before Later drops the mark without restamping)
-      if (xu > yu || (xu === yu && (x.later || !y.later))) m.set(x.id, x); }
+      // same stamp: the server's copy, unless only this one is marked Later (a window still running the version
+      // before Later drops the mark without restamping)
+      if (xu > yu || (xu === yu && x.later && !y.later)) m.set(x.id, x); }
     return [...m.values()].filter(x => !(del[pre + x.id] >= (x.u || 0)));
   };
-  const order = (a.order?.u || 0) >= (b.order?.u || 0) ? a.order : b.order;
+  const order = (a.order?.u || 0) > (b.order?.u || 0) ? a.order : b.order;
   const rank = new Map((order?.ids || []).map((id, i) => [id, i]));
   const lists = pick(a.lists, b.lists, 'l:').map((l, i) => [l, i])
     .sort(([x, i], [y, j]) => (rank.has(x.id) ? rank.get(x.id) : 1e6 + i) - (rank.has(y.id) ? rank.get(y.id) : 1e6 + j)).map(([l]) => l);
   return {
     v: 1, lists, tasks: pick(a.tasks, b.tasks, 't:'), deleted: del,
     order: { ids: lists.map(l => l.id), u: Math.max(a.order?.u || 0, b.order?.u || 0) },
-    prefs: (a.prefs?.u || 0) >= (b.prefs?.u || 0) ? a.prefs : b.prefs,
+    prefs: (a.prefs?.u || 0) > (b.prefs?.u || 0) ? a.prefs : b.prefs,
     seeded: [...new Set([...(a.seeded || []), ...(b.seeded || [])])],
   };
 }
@@ -2408,13 +2505,19 @@ const stable = v => Array.isArray(v) ? `[${v.map(stable).join(',')}]`
   : v && typeof v === 'object' ? `{${Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',')}}`
   : JSON.stringify(v);
 
+const API_TIMEOUT = 15e3;
 async function api(method, path, body, auth = true) {
   const headers = { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' };
   if (auth) headers.Authorization = `Bearer ${session.access_token}`;
   if (method === 'POST' && path.startsWith('/rest')) headers.Prefer = 'resolution=merge-duplicates,return=minimal';
   if (method === 'PATCH') headers.Prefer = 'return=representation';
-  const r = await fetch(SUPABASE_URL + path, { method, headers, body: body && JSON.stringify(body) });
-  const text = await r.text();
+  // a request that never answers counts as a failed sync after 15 s, so `syncing` clears and the retry runs
+  const ac = typeof AbortSignal.timeout === 'function' ? null : new AbortController();
+  const signal = ac ? ac.signal : AbortSignal.timeout(API_TIMEOUT), stop = ac && setTimeout(() => ac.abort(), API_TIMEOUT);
+  let r, text;
+  try { r = await fetch(SUPABASE_URL + path, { method, headers, body: body && JSON.stringify(body), signal }); text = await r.text(); }
+  catch (e) { if (e.name === 'TimeoutError' || e.name === 'AbortError') throw new Error('No answer from the server'); throw e; }
+  finally { clearTimeout(stop); }
   let data = null; try { data = text ? JSON.parse(text) : null; } catch {}
   if (!r.ok) {
     const err = new Error((data && (data.msg || data.message || data.error_description || data.error)) || `Error ${r.status}`);
@@ -2424,7 +2527,7 @@ async function api(method, path, body, auth = true) {
 }
 function keepSession(d) {
   session = { access_token: d.access_token, refresh_token: d.refresh_token, expires_at: Date.now() + d.expires_in * 1000, email: d.user.email, id: d.user.id };
-  try { localStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch {}
+  try { localStorage.setItem(SESSION_KEY, JSON.stringify(session)); localStorage.setItem(WANT_KEY, '1'); } catch {}
 }
 async function ensureToken() {
   // the Whiteboard page (board.html) shares this sign-in and may have refreshed it: a used refresh token is refused
@@ -2437,10 +2540,12 @@ async function signIn(email, password) {
   keepSession(await api('POST', '/auth/v1/token?grant_type=password', { email, password }, false));
   setSync('busy'); await sync();
 }
-function signOut() { session = null; try { localStorage.removeItem(SESSION_KEY); } catch {} setSync('off'); }
+// byUser: the Sign Out button. Any other sign-out (a refused refresh) leaves WANT_KEY, so the main screen says sync stopped.
+function signOut(byUser) { session = null; try { localStorage.removeItem(SESSION_KEY); if (byUser) localStorage.removeItem(WANT_KEY); } catch {} setSync('off'); }
 
 // While a task is open, a drag is running or an alert is up, wait rather than change the list under the person
-const uiBusy = () => !!(drag || document.querySelector('dialog.dt:not(.el)[open], dialog.al[open]'));
+// (Task info is read-only and follows changes as they come, so a sync can land while it's up)
+const uiBusy = () => !!(drag || document.querySelector('dialog.dt:not(.el):not(.dv)[open], dialog.al[open]'));
 function queueSync(ms = 1200) { if (!session) return; clearTimeout(syncTimer); syncTimer = setTimeout(sync, ms); }
 async function sync() {
   if (!session) return setSync('off');
@@ -2464,19 +2569,38 @@ async function sync() {
       const written = await api('PATCH', `/rest/v1/todo?user_id=eq.${session.id}&updated_at=eq.${encodeURIComponent(rows[0].updated_at)}`, { doc: up, updated_at: new Date().toISOString() });
       if (!written || !written.length) syncAgain = true;   // changed on another device meanwhile: merge again rather than overwrite
     }
-    lastSync = Date.now(); syncErr = ''; setSync('ok');
+    lastSync = Date.now(); syncErr = ''; failSince = 0; failCount = 0; lastFail = 0; setSync('ok');
   } catch (e) {
-    syncErr = e.message;
+    syncErr = e.message; lastFail = Date.now(); failSince = failSince || lastFail; failCount++;
     setSync(!navigator.onLine ? 'offline' : session ? 'error' : 'off');
+    if (session) queueSync(FLAG_AFTER);   // try again soon, so a failure that's still there is seen twice before the flag shows
+    if (failCount >= 2) setTimeout(renderSyncFlag, Math.max(0, failSince + FLAG_AFTER - lastFail) + 50);   // show it the moment it's due
   }
   syncing = false;
   if (syncAgain) { syncAgain = false; queueSync(); }
 }
 
+const FLAG_AFTER = 20e3;
 const SYNC_LABEL = { off: 'Not signed in', busy: 'Syncing…', ok: 'Synced', error: 'Couldn’t sync', offline: 'Offline, will sync when back online' };
 const agoText = t => { const m = Math.round((Date.now() - t) / 6e4); return !t ? 'not yet' : m < 1 ? 'just now' : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`; };
 const escHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-function setSync(st) { syncState = st; renderSync(); }
+function setSync(st) { syncState = st; renderSync(); renderSyncFlag(); }
+// The flag on the main screen: hidden while all is well. It shows when sync stopped on its own (signed out without
+// pressing Sign Out) or syncs have kept failing for a little while: at least two failures in a row over 20 s, the
+// latest one recent (offline, the server refusing or not answering), so changes are only on this device. One sync
+// that works hides it. Tapping it opens Edit Lists, whose Sync section signs in again or says what went wrong.
+function renderSyncFlag() {
+  const el = document.querySelector('.syncflag');
+  if (!el) return;
+  let wanted = false; try { wanted = !!localStorage.getItem(WANT_KEY); } catch {}
+  const now = Date.now(), failing = session && failCount >= 2 && now - failSince >= FLAG_AFTER && now - lastFail < 75e3;
+  const text = !session ? (wanted ? 'Signed out, not syncing' : '') : failing ? (syncState === 'offline' ? 'Offline, changes saved here' : 'Not syncing') : '';
+  el.hidden = !text;
+  if (text) el.querySelector('.syncflag__text').textContent = text;
+  el.setAttribute('aria-label', text ? `${text}. Open sync settings` : '');
+  el.title = !session ? 'Sign in again to sync with your other devices' : syncErr ? `Last try: ${syncErr}` : '';
+}
+setInterval(renderSyncFlag, 5e3);
 function renderSync() {
   const box = document.querySelector('.el-sync-body');
   if (!box || box.contains(document.activeElement) && box.querySelector('form')) return;   // don't wipe a half-typed sign-in
@@ -2507,14 +2631,14 @@ document.addEventListener('submit', async e => {
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-sync]'); if (!b) return;
   if (b.dataset.sync === 'now') sync();
-  if (b.dataset.sync === 'signout') signOut();
+  if (b.dataset.sync === 'signout') signOut(true);
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
 window.addEventListener('online', () => sync());
 setInterval(() => { if (!document.hidden) sync(); }, 60e3);
 
 // Start syncing once the rest of the script has run
-setTimeout(() => { setSync(session ? 'busy' : 'off'); sync(); }, 0);
+setTimeout(() => { if (session) try { localStorage.setItem(WANT_KEY, '1'); } catch {} setSync(session ? 'busy' : 'off'); sync(); }, 0);
 
 const hadSaved = (() => { try { return !!localStorage.getItem(STORE); } catch { return false; } })();
 let state = applyAdditions(load());
@@ -2939,6 +3063,7 @@ document.addEventListener('click', e => {
     case 'export': return exportBackup();
     case 'import': return pickImport();
     case 'edit-lists': return openLists({ opener: el });
+    case 'sync-status': return openLists({ opener: el });
   }
   if (el.matches('.spot-panel .chip')) return pickChip(el);
 });
@@ -4058,6 +4183,7 @@ window.addEventListener('storage', e => { if (e.key === STORE) { state = load();
    stay in step. Delete goes through deleteTask (banner + Undo).
    ============================================================ */
 const dtEl = $1('.dt');
+const dvEl = $1('.dt.dv');   // Task info (read-only), further down
 const dtGlass = dtEl.querySelector('.dt__glass');
 const dtTitle = $1('#dt-title');
 const dtNotes = $1('#dt-notes');
@@ -4424,22 +4550,142 @@ dtEl.addEventListener('keydown', e => {
 });
 dtEl.addEventListener('cancel', e => { e.preventDefault(); closeDetails(); });
 
-/* ---------- ways in: info button (rows, Up Next), a Today tile, Enter on a task, double-click a row ---------- */
-document.addEventListener('click', e => {
-  if (dtEl.contains(e.target)) return;
-  const info = e.target.closest('[data-action="details"]');
-  if (info) { const id = info.closest('[data-id]')?.dataset.id; if (id) openDetails(id, info); return; }
-  const tileEl = e.target.closest('.pane__scroll .tile.task[data-id]');
-  if (tileEl && !e.target.closest('button') && !tileEl.classList.contains('is-leaving')) openDetails(tileEl.dataset.id, tileEl);
+/* ============================================================
+   Task info: tapping a task shows it, read-only, in the same glass
+   sheet: title, list, due, priority, Later, notes in full (links
+   tappable) and steps. Edit opens Task details above; Done ticks it
+   through toggleTask (banner + Undo as ever). Nothing takes focus
+   that would pop the iPhone keyboard. It follows changes (a sync, a
+   save in another window) and closes if the task goes.
+   ============================================================ */
+const dvGlass = dvEl.querySelector('.dt__glass');
+const dv = { id: null, opener: null, closing: 0, after: null, openedAt: 0 };
+const URL_RE = /\bhttps?:\/\/[^\s<>"']+/g;
+// drop trailing punctuation, and a closing bracket only when it isn't balanced inside the link (Foo_(bar) stays whole)
+const trimUrl = u => { for (;;) {
+  if (/[.,;:!?\]]$/.test(u)) u = u.slice(0, -1);
+  else if (u.endsWith(')') && (u.match(/\(/g) || []).length < (u.match(/\)/g) || []).length) u = u.slice(0, -1);
+  else return u; } };
+// Text with its web links as links, built as nodes (never parsed as HTML)
+function linkify(text) {
+  const out = []; let last = 0;
+  for (const m of text.matchAll(URL_RE)) {
+    const url = trimUrl(m[0]);
+    if (!/^https?:\/\/./.test(url)) continue;
+    if (m.index > last) out.push(text.slice(last, m.index));
+    out.push(h('a', { href: url, target: '_blank', rel: 'noopener noreferrer', text: url }));
+    last = m.index + url.length;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
+const longDay = s => { const d = parseDay(s); return d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', ...(d.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) }); };
+function fillView() {
+  const t = dv.id ? findTask(dv.id) : null;
+  if (!t) return;
+  $1('#dv-title').textContent = t.title || 'Untitled';
+  const facts = [];
+  const l = findList(t.listId);
+  facts.push(['List', l ? l.name : 'No list']);
+  if (t.due) {
+    const rel = formatDue(t.due);
+    const when = /^(Today|Tomorrow|Yesterday)$/.test(rel) ? `${rel}, ${longDay(t.due)}` : longDay(t.due);
+    facts.push(['Due', !t.done && daysFromToday(t.due) < 0 ? `${when} (overdue)` : when]);
+  } else facts.push(['Due', 'No due date']);
+  if (t.priority) facts.push(['Priority', PRIORITY[t.priority]]);
+  if (t.later && !t.done) facts.push(['Later', 'Set aside for later']);
+  if (t.done) facts.push(['Completed', t.doneAt ? new Date(t.doneAt).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Yes']);
+  dvEl.querySelector('.dv-facts').replaceChildren(h('dl', { class: 'dv-dl' }, facts.map(([k, v]) => h('div', { class: 'dv-fact' }, h('dt', { text: k }), h('dd', { text: v })))));
+  const notes = (t.notes || '').replace(/\s+$/, '');
+  const ns = dvEl.querySelector('.dv-notes');
+  ns.closest('.dv-sec').hidden = !notes;
+  ns.replaceChildren(...linkify(notes));
+  const steps = t.steps || [];
+  const ul = dvEl.querySelector('.dv-steps');
+  ul.closest('.dv-sec').hidden = !steps.length;
+  $1('#dv-steps-count').textContent = steps.length ? `${steps.filter(s => s.done).length} of ${steps.length}` : '';
+  ul.replaceChildren(...steps.map(s => h('li', { class: `dv-step${s.done ? ' is-done' : ''}` },
+    h('span', { class: 'dv-step__mark', role: 'img', 'aria-label': s.done ? 'Done' : 'Not done' }, s.done ? sym('check') : null),
+    h('span', { class: 'dv-step__text', text: s.text || 'Empty step' }))));
+  const done = dvEl.querySelector('[data-dv="done"]');
+  done.replaceChildren(...(t.done ? ['Mark Not Done'] : [sym('check'), 'Done']));
+  done.setAttribute('aria-label', t.done ? `Mark not done: ${t.title}` : `Complete: ${t.title}`);
+}
+function openView(id, opener) {
+  if (!findTask(id)) return;
+  if (dtEl.open) return openDetails(id, opener);   // already editing: stay in the editor
+  clearTimeout(dv.closing); dv.closing = 0;
+  dv.id = id; dv.opener = opener; dv.after = null; dv.openedAt = Date.now();
+  dvEl.querySelector('.dt__scroll').scrollTop = 0;
+  fillView();
+  if (!dvEl.open) dvEl.showModal();
+  placeBanner();
+  dvEl.classList.remove('is-out');
+  dvGlass.focus();   // the sheet itself, never a field: no keyboard on the iPhone
+  void dvGlass.offsetWidth;
+  dvEl.classList.add('is-in');
+}
+function closeView(after) {
+  if (!dvEl.open || dv.closing) return;
+  dv.after = after || null;
+  dvEl.classList.remove('is-in');
+  dvEl.classList.add('is-out');
+  dv.closing = setTimeout(() => { dvEl.close(); placeBanner(); }, still() ? 150 : 220);
+}
+dvEl.addEventListener('close', viewClosed);
+function viewClosed() {
+  clearTimeout(dv.closing); dv.closing = 0;
+  dvEl.classList.remove('is-in', 'is-out');
+  placeBanner();
+  const after = dv.after, id = dv.id;
+  dv.after = null; dv.id = null;
+  // focus back to what opened it, or the task's row after a re-render
+  const back = dv.opener?.isConnected ? dv.opener : id && sheetEl(id);
+  dv.opener = null;
+  if (!after && back) { back.focus({ preventScroll: true }); const task = back.closest('.pane__scroll .task'); if (task) reveal(task); }
+  if (after) after();
+}
+// a click on the dimmed desktop closes it, but only if the press started there too (a text drag that ends outside doesn't)
+const dvOutside = e => { const r = dvGlass.getBoundingClientRect(); return e.target === dvEl && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); };
+let dvDownOut = false;
+dvEl.addEventListener('pointerdown', e => { dvDownOut = dvOutside(e); });
+dvEl.addEventListener('click', e => {
+  if (e.detail > 1 && Date.now() - dv.openedAt < 600) return;   // the second click of a double-click on the row, landing on the sheet
+  if (e.target === dvEl) {   // the dimmed desktop around the sheet (not the second click of the double-click that opened it)
+    if (dvDownOut && dvOutside(e) && Date.now() - dv.openedAt > 400) closeView();
+    dvDownOut = false;
+    return;
+  }
+  const b = e.target.closest('button[data-dv]');
+  if (!b) return;
+  const id = dv.id, opener = dv.opener;
+  if (!findTask(id) || b.dataset.dv === 'close') return closeView();
+  if (b.dataset.dv === 'edit') return closeView(() => openDetails(id, opener?.isConnected ? opener : sheetEl(id) || $1('.cc-next__open')));
+  if (b.dataset.dv === 'done') return closeView(() => toggleTask(id));
 });
-document.addEventListener('dblclick', e => {
-  const row = e.target.closest('.pane__scroll .row.task[data-id]');
-  if (row && !e.target.closest('button') && !row.classList.contains('is-leaving')) openDetails(row.dataset.id, row);
+dvEl.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { e.preventDefault(); closeView(); }
+  else if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); undoLatest(); }
+  e.stopPropagation();
+});
+dvEl.addEventListener('cancel', e => { e.preventDefault(); closeView(); });
+// the task changed underneath (sync, undo, another window): show the new version, or close if it went
+const viewFollow = () => { if (!dvEl.open || dv.closing) return; if (!findTask(dv.id)) closeView(); else fillView(); };
+afterRender.push(viewFollow);
+window.addEventListener('storage', e => { if (e.key === STORE) viewFollow(); });
+
+/* ---------- ways in: a tap on a task (not its buttons), the info button (rows, Up Next), Enter on a task ---------- */
+document.addEventListener('click', e => {
+  if (dtEl.contains(e.target) || dvEl.contains(e.target)) return;
+  const info = e.target.closest('[data-action="details"]');
+  if (info) { const id = info.closest('[data-id]')?.dataset.id; if (id) openView(id, info); return; }
+  const task = e.target.closest('.pane__scroll .task[data-id]');
+  if (task && !e.target.closest('button, a, input, .swipe') && !task.matches('.is-leaving, .is-committed')) openView(task.dataset.id, task);
 });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Enter' || e.altKey || e.metaKey || e.ctrlKey || e.shiftKey || drag) return;
   const task = e.target.matches?.('.pane__scroll .task[data-id]') && e.target;
-  if (task && !task.classList.contains('is-leaving')) { e.preventDefault(); openDetails(task.dataset.id, task); }
+  if (task && !task.classList.contains('is-leaving')) { e.preventDefault(); openView(task.dataset.id, task); }
 });
 
 // Another window saved: show its version (or close if the task went)
@@ -4472,7 +4718,7 @@ const glyphSvg = id => {
 
 /* ---------- the banner lives in the top-most open dialog, so it shows above the sheet and stays clickable ---------- */
 // (anything outside an open modal dialog is inert, so the banner, the file picker and the download link go inside it)
-const topHost = () => alEl.open ? alEl : elEl.open ? elEl : dtEl.open ? dtEl : document.body;
+const topHost = () => alEl.open ? alEl : elEl.open ? elEl : dtEl.open ? dtEl : dvEl.open ? dvEl : document.body;
 function placeBanner() {
   const host = topHost();
   if (bannerEl.parentElement !== host) host.append(bannerEl);
